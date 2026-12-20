@@ -260,7 +260,7 @@
       font-size: 11.5px;
       color: #cbd5e1;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
     }
     .breakdown h4 { margin: 0 0 4px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
@@ -287,7 +287,7 @@
     }
     .stat-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -296,6 +296,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 9px 10px;
+      min-width: 0;
     }
     .stat-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
     .stat-lbl { font-size: 11px; color: var(--muted); }
@@ -304,7 +305,24 @@
       flex-direction: column;
       gap: 8px;
     }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-grid input,
+    .form-grid textarea,
+    .filters input,
+    .filters select {
+      width: 100%;
+      min-width: 0;
+    }
+    .form-grid textarea {
+      resize: vertical;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .row-2 > * {
+      min-width: 0;
+    }
     .toast {
       position: fixed;
       bottom: 20px;
