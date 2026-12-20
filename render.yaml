@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: product-catalog-search
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_FILE
+        value: data/sample_catalog.json
+      - key: RANKER
+        value: bm25f

@@ -1,0 +1,434 @@
+[
+  {
+    "id": "P-1001",
+    "name": "Apex Pro Wireless Noise-Canceling Headphones",
+    "description": "Over-ear Bluetooth 5.3 wireless headphones with adaptive active noise canceling, 40-hour battery life, multipoint pairing, and USB-C fast charging.",
+    "category": "Audio",
+    "brand": "SoundWave",
+    "price": 19999.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1002",
+    "name": "QuietStudio Wired Monitor Headphones",
+    "description": "Closed-back studio reference headphones with 45mm neodymium drivers, detachable coiled cable, and accurate flat frequency response for mixing and mastering.",
+    "category": "Audio",
+    "brand": "SoundWave",
+    "price": 9499.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1003",
+    "name": "AirPulse Mini Wireless Earbuds",
+    "description": "Compact true wireless earbuds with noise isolation, IPX5 sweat resistance, touch controls, and a pocket-sized wireless charging case.",
+    "category": "Audio",
+    "brand": "NimbusAudio",
+    "price": 2999.00,
+    "rating": 4.4
+  },
+  {
+    "id": "P-1004",
+    "name": "Travel Hard Case for Headphones",
+    "description": "Crush-resistant EVA travel case designed to store over-ear wireless headphones, charging cables, and flight adapters safely in a backpack.",
+    "category": "Accessories",
+    "brand": "PackRight",
+    "price": 1299.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1005",
+    "name": "BassCore Portable Bluetooth Speaker",
+    "description": "Waterproof outdoor wireless speaker with dual passive radiators, 360-degree room-filling sound, and 18 hours of playback time.",
+    "category": "Audio",
+    "brand": "NimbusAudio",
+    "price": 5499.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1006",
+    "name": "NovaBook 14 Ultralight Laptop",
+    "description": "14-inch aluminum laptop with 16GB RAM, 512GB NVMe SSD, anti-glare QHD display, Wi-Fi 6E, and all-day battery life for travel and office work.",
+    "category": "Electronics",
+    "brand": "VergeTech",
+    "price": 74990.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1007",
+    "name": "Apex 4K USB-C Monitor 27-Inch",
+    "description": "27-inch IPS 4K UHD monitor with HDR400, 99% sRGB color accuracy, ergonomic height-adjustable stand, and 65W USB-C power delivery for laptops.",
+    "category": "Electronics",
+    "brand": "VergeTech",
+    "price": 29999.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1008",
+    "name": "KeyCraft 75% Mechanical Keyboard",
+    "description": "Hot-swappable wireless mechanical keyboard with tactile brown switches, PBT double-shot keycaps, gasket mount dampening, and RGB backlighting.",
+    "category": "Electronics",
+    "brand": "KeyCraft",
+    "price": 7999.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1009",
+    "name": "GlidePro Ergonomic Wireless Mouse",
+    "description": "Sculpted vertical wireless mouse with silent clicks, adjustable DPI sensor, USB-C rechargeable battery, and Bluetooth connectivity for three devices.",
+    "category": "Electronics",
+    "brand": "KeyCraft",
+    "price": 2499.00,
+    "rating": 4.3
+  },
+  {
+    "id": "P-1010",
+    "name": "ChargeHub 100W GaN USB-C Charger",
+    "description": "Compact four-port GaN wall charger with Indian 2-pin plug supporting fast charging for laptops, tablets, smartphones, and wireless headphones simultaneously.",
+    "category": "Accessories",
+    "brand": "Voltix",
+    "price": 3499.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1011",
+    "name": "FlexRise Electric Standing Desk",
+    "description": "Dual-motor height-adjustable standing desk with solid bamboo top, four memory presets, anti-collision sensor, and integrated cable management tray.",
+    "category": "Office",
+    "brand": "ErgoNest",
+    "price": 34990.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1012",
+    "name": "ErgoMesh Task Office Chair",
+    "description": "Breathable mesh ergonomic desk chair with dynamic lumbar support, 4D armrests, synchronized tilt lock, and smooth silent caster wheels.",
+    "category": "Office",
+    "brand": "ErgoNest",
+    "price": 18999.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1013",
+    "name": "LumenBar Monitor Desk Lamp",
+    "description": "Asymmetric LED desk light bar that clips onto monitors with zero screen glare, wireless dimmer puck, and adjustable warm-to-cool color temperature.",
+    "category": "Office",
+    "brand": "Voltix",
+    "price": 3999.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1014",
+    "name": "BaristaPress Espresso Machine",
+    "description": "Compact stainless-steel espresso maker (230V AC) with 15-bar pump, PID temperature control, built-in conical burr grinder, and commercial steam wand.",
+    "category": "Kitchen",
+    "brand": "BrewMaster",
+    "price": 44990.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1015",
+    "name": "Precision Burr Coffee Grinder",
+    "description": "Electric conical burr coffee grinder with 40 grind settings for espresso, pour-over, and South Indian filter coffee, low-retention chute, and timed dosing.",
+    "category": "Kitchen",
+    "brand": "BrewMaster",
+    "price": 11999.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1016",
+    "name": "TempControl Gooseneck Electric Kettle",
+    "description": "1-liter stainless steel gooseneck kettle with variable temperature hold, precision pour spout for pour-over coffee and masala chai, and digital base.",
+    "category": "Kitchen",
+    "brand": "BrewMaster",
+    "price": 5499.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1017",
+    "name": "CastIron Dutch Oven 6-Quart",
+    "description": "Enameled cast iron Dutch oven ideal for slow-cooked curries, biryani, sourdough baking, braising, and roasting on gas, induction, or oven up to 260C.",
+    "category": "Kitchen",
+    "brand": "HearthWare",
+    "price": 7499.00,
+    "rating": 4.9
+  },
+  {
+    "id": "P-1018",
+    "name": "ChefEdge 8-Inch Forged Knife",
+    "description": "High-carbon stainless steel chef knife with balanced full-tang bolster, razor-sharp 15-degree edge, and moisture-resistant pakkawood handle.",
+    "category": "Kitchen",
+    "brand": "HearthWare",
+    "price": 3299.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1019",
+    "name": "StrideLite Trail Running Shoes",
+    "description": "Lightweight cushioned trail running shoes with high-traction rubber lugs, breathable ripstop mesh upper, and protective toe bumper.",
+    "category": "Sports",
+    "brand": "TerraRun",
+    "price": 6999.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1020",
+    "name": "AeroFlex Insulated Water Bottle",
+    "description": "1-liter double-wall vacuum-insulated stainless steel water bottle that keeps drinks ice cold for 24 hours with a leak-proof straw lid.",
+    "category": "Sports",
+    "brand": "TerraRun",
+    "price": 1199.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1021",
+    "name": "ZenGrip Non-Slip Yoga Mat",
+    "description": "Eco-friendly 6mm cork and natural rubber yoga mat offering superior wet grip, joint cushioning, and alignment guides for home and studio workouts.",
+    "category": "Sports",
+    "brand": "TerraRun",
+    "price": 2499.00,
+    "rating": 4.4
+  },
+  {
+    "id": "P-1022",
+    "name": "Commuter 26L Laptop Backpack",
+    "description": "Water-resistant urban backpack with padded 16-inch laptop sleeve, quick-access tech pocket, luggage pass-through strap, and breathable back panel.",
+    "category": "Accessories",
+    "brand": "PackRight",
+    "price": 4499.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1023",
+    "name": "Designing Search Engines Handbook",
+    "description": "Practical engineering guide covering inverted indexes, tokenization, BM25 ranking, query evaluation, relevance testing, and production scaling.",
+    "category": "Books",
+    "brand": "PressForge",
+    "price": 899.00,
+    "rating": 4.9
+  },
+  {
+    "id": "P-1024",
+    "name": "Modern Java Concurrency in Practice",
+    "description": "Hands-on book explaining thread safety, read-write locks, lock-free counters, structured concurrency, and low-latency JVM performance tuning.",
+    "category": "Books",
+    "brand": "PressForge",
+    "price": 1099.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1025",
+    "name": "EcoSmart LED Ambient Desk Lamp",
+    "description": "Minimalist brushed aluminum desk lamp with touch brightness dimming, memory mode, and warm eye-care LED bulb for reading and study desks.",
+    "category": "Home",
+    "brand": "Voltix",
+    "price": 1899.00,
+    "rating": 4.2
+  },
+  {
+    "id": "P-1026",
+    "name": "EchoBeam 2.1 Soundbar with Subwoofer",
+    "description": "120W Bluetooth soundbar with wired subwoofer, HDMI ARC, optical input, and dialogue clarity mode for living room TVs and movies.",
+    "category": "Audio",
+    "brand": "SoundWave",
+    "price": 11999.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1027",
+    "name": "ClearVoice USB Condenser Microphone",
+    "description": "Cardioid plug-and-play USB microphone with pop filter, mute button, headphone monitoring jack, and desk boom arm for podcasts and meetings.",
+    "category": "Audio",
+    "brand": "NimbusAudio",
+    "price": 4799.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1028",
+    "name": "PowerVault 20000mAh Fast Power Bank",
+    "description": "65W PD power bank capable of charging laptops, tablets, and smartphones with dual USB-C ports, LED battery display, and Indian travel pouch.",
+    "category": "Accessories",
+    "brand": "Voltix",
+    "price": 3299.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1029",
+    "name": "ShieldFit 14-Inch Laptop Sleeve",
+    "description": "Water-repellent padded laptop sleeve with soft microfiber lining, zippered accessory pouch, and slim profile that fits easily inside backpacks.",
+    "category": "Accessories",
+    "brand": "PackRight",
+    "price": 999.00,
+    "rating": 4.4
+  },
+  {
+    "id": "P-1030",
+    "name": "LinkHub 8-in-1 USB-C Adapter",
+    "description": "Aluminum multiport hub featuring 4K HDMI output, 100W pass-through charging, Gigabit Ethernet, SD/microSD card readers, and three USB 3.0 ports.",
+    "category": "Accessories",
+    "brand": "VergeTech",
+    "price": 2799.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1031",
+    "name": "System Design Interview Guide",
+    "description": "Step-by-step framework for designing scalable distributed systems covering load balancers, caching, sharding, queues, and real-world architecture diagrams.",
+    "category": "Books",
+    "brand": "PressForge",
+    "price": 749.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1032",
+    "name": "Algorithms and Data Structures Handbook",
+    "description": "Illustrated reference covering graphs, dynamic programming, tries, inverted indexes, complexity analysis, and practical coding interview patterns.",
+    "category": "Books",
+    "brand": "PressForge",
+    "price": 649.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1033",
+    "name": "Database Internals Deep Dive",
+    "description": "Comprehensive engineering book on B-trees, LSM-trees, write-ahead logs, replication, consensus protocols, and distributed storage engine design.",
+    "category": "Books",
+    "brand": "CodeCraftPress",
+    "price": 1199.00,
+    "rating": 4.8
+  },
+  {
+    "id": "P-1034",
+    "name": "Regional Indian Kitchen Cookbook",
+    "description": "Hardcover collection of 120 authentic regional recipes from Kerala, Punjab, Bengal, and Maharashtra with spice blending guides and home-cooking tips.",
+    "category": "Books",
+    "brand": "HearthPress",
+    "price": 899.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1035",
+    "name": "SwiftPad 11 Android Tablet",
+    "description": "11-inch 120Hz display tablet with stylus support, quad speakers, 128GB storage, 8000mAh battery, and split-screen multitasking for notes and streaming.",
+    "category": "Electronics",
+    "brand": "VergeTech",
+    "price": 24999.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1036",
+    "name": "PixelView 2K QHD Webcam",
+    "description": "Auto-focus 1440p USB webcam with dual noise-reducing microphones, built-in privacy shutter, and automatic low-light correction for video calls.",
+    "category": "Electronics",
+    "brand": "KeyCraft",
+    "price": 3499.00,
+    "rating": 4.4
+  },
+  {
+    "id": "P-1037",
+    "name": "PureBreeze HEPA Air Purifier",
+    "description": "True HEPA H13 air purifier for Indian bedrooms up to 400 sq ft capturing PM2.5, dust, pollen, and pet odor with quiet 24dB sleep mode.",
+    "category": "Home",
+    "brand": "AuraHome",
+    "price": 10999.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1038",
+    "name": "BreezeLite Smart Ceiling Fan 1200mm",
+    "description": "Energy-saving 28W BLDC ceiling fan with RF remote control, inverter-friendly operation, silent airflow, and 5-star BEE energy efficiency rating.",
+    "category": "Home",
+    "brand": "AuraHome",
+    "price": 3899.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1039",
+    "name": "CottonCloud Bedsheet Set (King)",
+    "description": "300 thread-count 100% combed cotton breathable king-size bedsheet with two matching pillow covers in fade-resistant reactive dye finish.",
+    "category": "Home",
+    "brand": "AuraHome",
+    "price": 1699.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1040",
+    "name": "AquaPure Smart Humidifier 4L",
+    "description": "Ultrasonic cool-mist room humidifier with top-fill tank, adjustable mist levels, auto shut-off, and subtle essential oil aroma tray.",
+    "category": "Home",
+    "brand": "AuraHome",
+    "price": 2599.00,
+    "rating": 4.3
+  },
+  {
+    "id": "P-1041",
+    "name": "LumaSense Smart Wi-Fi LED Bulb (2-Pack)",
+    "description": "9W B22 Indian pin smart RGB and tunable white LED bulbs with voice assistant control, scheduling, and dimmable ambient lighting scenes.",
+    "category": "Home",
+    "brand": "Voltix",
+    "price": 849.00,
+    "rating": 4.4
+  },
+  {
+    "id": "P-1042",
+    "name": "SpiceMill 750W Mixer Grinder",
+    "description": "Heavy-duty 230V Indian mixer grinder with three stainless-steel jars for dry spice grinding, idli batter, chutneys, and overload protection switch.",
+    "category": "Kitchen",
+    "brand": "HearthWare",
+    "price": 4299.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1043",
+    "name": "NoteGrid Dot-Grid Hardcover Notebook",
+    "description": "A5 lay-flat notebook with 192 pages of 100gsm acid-free fountain-pen-friendly paper, elastic closure, ribbon bookmarks, and back pocket.",
+    "category": "Office",
+    "brand": "PressForge",
+    "price": 499.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1044",
+    "name": "DeskMate Magnetic Cable Organizer",
+    "description": "Weighted silicone and aluminum desk cable dock holding five USB-C, Lightning, or HDMI cords neatly in place without slipping.",
+    "category": "Office",
+    "brand": "ErgoNest",
+    "price": 799.00,
+    "rating": 4.5
+  },
+  {
+    "id": "P-1045",
+    "name": "ClearBoard Tempered Glass Whiteboard",
+    "description": "Frameless 90x60cm wall-mounted dry-erase glass whiteboard with stainless standoffs, marker tray, and stain-resistant surface for planning and sprints.",
+    "category": "Office",
+    "brand": "ErgoNest",
+    "price": 3299.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1046",
+    "name": "FlexBell Adjustable Dumbbell Pair",
+    "description": "Space-saving home gym adjustable dumbbell set (2kg to 10kg each) with quick-lock dial mechanism, textured anti-slip grip, and storage trays.",
+    "category": "Sports",
+    "brand": "IronPulse",
+    "price": 5999.00,
+    "rating": 4.7
+  },
+  {
+    "id": "P-1047",
+    "name": "ProSpin Graphite Badminton Racket",
+    "description": "Lightweight 83g full-graphite badminton racket with high-tension stringing, isometric head frame, and cushioned grip cover for fast club play.",
+    "category": "Sports",
+    "brand": "IronPulse",
+    "price": 2299.00,
+    "rating": 4.6
+  },
+  {
+    "id": "P-1048",
+    "name": "PulseBand Fitness Tracker Watch",
+    "description": "AMOLED fitness band with continuous heart-rate, SpO2 tracking, 14-day battery life, 5ATM swim resistance, and GPS-assisted running workouts.",
+    "category": "Sports",
+    "brand": "TerraRun",
+    "price": 3499.00,
+    "rating": 4.5
+  }
+]

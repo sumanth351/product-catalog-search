@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product Catalog Search & Ranking — Live Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #263449;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+      --radius: 10px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.92);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(8px);
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+    .subtitle { margin: 0; font-size: 12px; color: var(--muted); }
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+    .pill strong { color: var(--text); }
+    main { padding: 20px 0 48px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .search-input { flex: 1; font-size: 15px; padding: 11px 14px; }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+      white-space: nowrap;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover { background: #31425a; }
+    button.danger {
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--red);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    button.danger:hover { background: rgba(248, 113, 113, 0.25); }
+    button.sm { padding: 5px 10px; font-size: 12px; }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    label.check {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 9px;
+      font-size: 13px;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .quick-queries {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .chip:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .meta-bar strong { color: var(--text); }
+    .req-url {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      word-break: break-all;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .card:hover { border-color: #475569; }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .card-title { margin: 0; font-size: 16px; font-weight: 650; }
+    .card-id { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-right: 6px; }
+    .price { font-size: 16px; font-weight: 700; color: var(--green); white-space: nowrap; }
+    .desc { margin: 0 0 10px; color: #cbd5e1; font-size: 13.5px; }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .tag {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 8px;
+      color: var(--muted);
+    }
+    .tag.rating { color: var(--amber); border-color: rgba(251, 191, 36, 0.3); }
+    .tag.score { color: var(--accent); border-color: rgba(56, 189, 248, 0.3); font-family: var(--mono); }
+    .tag.term { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.3); font-family: var(--mono); }
+    .breakdown {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .breakdown h4 { margin: 0 0 4px; font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .side-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .stat-val { font-size: 18px; font-weight: 700; font-family: var(--mono); }
+    .stat-lbl { font-size: 11px; color: var(--muted); }
+    .form-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.err { border-color: var(--red); color: var(--red); }
+    .toast.ok { border-color: var(--green); color: var(--green); }
+    .empty {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    details pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      overflow-x: auto;
+      max-height: 260px;
+      color: #cbd5e1;
+      margin: 8px 0 0;
+    }
+    summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap header-inner">
+      <div class="brand">
+        <div class="brand-badge">S</div>
+        <div>
+          <h1>Product Catalog Search &amp; Ranking</h1>
+          <p class="subtitle">Java Inverted Index &middot; Weighted-Field BM25F &middot; INR (&#8377;) Live REST API Demo</p>
+        </div>
+      </div>
+      <div class="pills">
+        <span class="pill ok" id="healthPill">status: <strong>checking...</strong></span>
+        <span class="pill" id="rankerPill">ranker: <strong>-</strong></span>
+        <span class="pill" id="currencyPill">currency: <strong>INR (&#8377;)</strong></span>
+        <span class="pill" id="countPill">products: <strong>-</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <form id="searchForm">
+        <div class="search-row">
+          <input id="q" class="search-input" type="text" placeholder="Search products (e.g. wireless headphones, espresso, mechanical keyboard)..." autocomplete="off">
+          <button type="submit">Search</button>
+          <button type="button" class="secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="filters">
+          <label class="field">Category
+            <select id="category">
+              <option value="">All categories</option>
+              <option>Accessories</option>
+              <option>Audio</option>
+              <option>Books</option>
+              <option>Electronics</option>
+              <option>Home</option>
+              <option>Kitchen</option>
+              <option>Office</option>
+              <option>Sports</option>
+            </select>
+          </label>
+          <label class="field">Brand
+            <input id="brand" type="text" placeholder="e.g. SoundWave">
+          </label>
+          <label class="field">Min Price (&#8377;)
+            <input id="minPrice" type="number" step="1" min="0" placeholder="0">
+          </label>
+          <label class="field">Max Price (&#8377;)
+            <input id="maxPrice" type="number" step="1" min="0" placeholder="Any">
+          </label>
+          <label class="field">Sort By
+            <select id="sort">
+              <option value="relevance">Relevance (BM25F)</option>
+              <option value="price">Price</option>
+              <option value="rating">Rating</option>
+            </select>
+          </label>
+          <label class="field">Order
+            <select id="order">
+              <option value="">Default</option>
+              <option value="desc">Descending</option>
+              <option value="asc">Ascending</option>
+            </select>
+          </label>
+          <label class="field">Page Size
+            <select id="pageSize">
+              <option value="5">5</option>
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+            </select>
+          </label>
+          <label class="field check">
+            <input id="explain" type="checkbox" checked> Explain scores
+          </label>
+        </div>
+      </form>
+      <div class="quick-queries">
+        <span>Try:</span>
+        <button class="chip" type="button" data-q="wireless headphones">wireless headphones</button>
+        <button class="chip" type="button" data-q="coffee" data-cat="Kitchen" data-min="5000" data-max="50000" data-sort="price" data-order="asc">coffee (Kitchen, &#8377;5k&ndash;&#8377;50k)</button>
+        <button class="chip" type="button" data-q="usb-c laptop">usb-c laptop</button>
+        <button class="chip" type="button" data-q="bm25 inverted index">bm25 inverted index</button>
+        <button class="chip" type="button" data-q="the and of">stop-words only</button>
+        <button class="chip" type="button" data-q="" data-sort="rating" data-order="desc">browse top rated</button>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section>
+        <div class="req-url" id="reqUrl">GET /api/v1/search</div>
+        <div class="meta-bar" id="metaBar">Loading catalog...</div>
+        <div id="results"></div>
+        <div class="pagination" id="pagination"></div>
+        <details class="panel" style="margin-top:16px">
+          <summary>View Raw JSON API Response</summary>
+          <pre id="rawJson">{}</pre>
+        </details>
+      </section>
+
+      <aside>
+        <section class="panel">
+          <h2 class="side-title">Live Index Stats</h2>
+          <div class="stat-grid">
+            <div class="stat-box"><div class="stat-val" id="stDocs">-</div><div class="stat-lbl">Products</div></div>
+            <div class="stat-box"><div class="stat-val" id="stTerms">-</div><div class="stat-lbl">Unique Terms</div></div>
+            <div class="stat-box"><div class="stat-val" id="stPostings">-</div><div class="stat-lbl">Postings</div></div>
+            <div class="stat-box"><div class="stat-val" id="stHeap">-</div><div class="stat-lbl">Heap (MB)</div></div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <button type="button" class="secondary sm" id="refreshStatsBtn">Refresh Stats</button>
+            <button type="button" class="secondary sm" id="mergeCsvBtn">Merge CSV (+5)</button>
+            <button type="button" class="secondary sm" id="reloadBtn">Reload Disk JSON</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2 class="side-title" id="formTitle">Add Product</h2>
+          <form id="productForm" class="form-grid">
+            <input id="pId" type="text" placeholder="Product ID (e.g. P-3001)" required>
+            <input id="pName" type="text" placeholder="Product Name" required>
+            <textarea id="pDesc" rows="2" placeholder="Description"></textarea>
+            <div class="row-2">
+              <input id="pCategory" type="text" placeholder="Category" required>
+              <input id="pBrand" type="text" placeholder="Brand" required>
+            </div>
+            <div class="row-2">
+              <input id="pPrice" type="number" step="0.01" min="0" placeholder="Price (&#8377;)" required>
+              <input id="pRating" type="number" step="0.1" min="0" max="5" placeholder="Rating (0-5)" required>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:4px">
+              <button type="submit" id="saveProdBtn" style="flex:1">Add Product</button>
+              <button type="button" class="secondary" id="cancelEditBtn" style="display:none">Cancel</button>
+            </div>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = { page: 1, editingId: null, productsById: {} };
+    const $ = id => document.getElementById(id);
+
+    const SAMPLE_CSV = [
+      'id,name,description,category,brand,price,rating',
+      'P-2001,"Café Pour-Over Coffee Set","Ceramic dripper, glass carafe, and paper filters for clean pour-over coffee.","Kitchen","BrewMaster",2499.00,4.6',
+      'P-2002,"Acoustic Studio Foam Panels (12-Pack)","High-density wedge acoustic panels that reduce room echo for podcasting, mixing, and headphones monitoring.","Audio","SoundWave",1999.00,4.3',
+      'P-2003,"Aluminum Laptop Stand","Foldable ventilated desk riser compatible with 11 to 17 inch laptops and tablets.","Office","ErgoNest",1499.00,4.7',
+      'P-2004,"USB-C Braided Cable 2m","Durable 100W PD nylon braided charging cable for laptops, monitors, and headphones.","Accessories","Voltix",799.00,4.5',
+      'P-2005,"Clean Architecture Field Guide","Concise software architecture reference covering modularity, boundaries, and testable service design.","Books","PressForge",699.00,4.8'
+    ].join('\n');
+
+    const inrFormatter = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    });
+
+    function formatINR(value) {
+      return inrFormatter.format(Number(value ?? 0));
+    }
+
+    function toast(msg, kind = 'ok') {
+      const el = $('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + kind;
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { el.className = 'toast'; }, 3000);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    async function loadHealthAndStats() {
+      try {
+        const [hRes, sRes] = await Promise.all([fetch('/health'), fetch('/api/v1/stats')]);
+        const h = await hRes.json();
+        const s = await sRes.json();
+        $('healthPill').innerHTML = `status: <strong>${esc(h.status)}</strong>`;
+        $('rankerPill').innerHTML = `ranker: <strong>${esc(s.rankingAlgorithm)}</strong>`;
+        $('countPill').innerHTML = `products: <strong>${s.productCount}</strong>`;
+        $('stDocs').textContent = s.productCount;
+        $('stTerms').textContent = s.uniqueTerms;
+        $('stPostings').textContent = s.totalPostings;
+        $('stHeap').textContent = (s.memory?.usedHeapMb ?? 0).toFixed(1);
+      } catch (e) {
+        $('healthPill').innerHTML = 'status: <strong>error</strong>';
+      }
+    }
+
+    function buildSearchUrl() {
+      const p = new URLSearchParams();
+      const q = $('q').value;
+      if (q.trim() !== '') p.set('q', q.trim());
+      if ($('category').value) p.set('category', $('category').value);
+      if ($('brand').value.trim()) p.set('brand', $('brand').value.trim());
+      if ($('minPrice').value !== '') p.set('minPrice', $('minPrice').value);
+      if ($('maxPrice').value !== '') p.set('maxPrice', $('maxPrice').value);
+      if ($('sort').value) p.set('sort', $('sort').value);
+      if ($('order').value) p.set('order', $('order').value);
+      p.set('page', String(state.page));
+      p.set('pageSize', $('pageSize').value);
+      if ($('explain').checked) p.set('explain', 'true');
+      return '/api/v1/search?' + p.toString();
+    }
+
+    async function runSearch() {
+      const url = buildSearchUrl();
+      $('reqUrl').textContent = 'GET ' + url;
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        $('rawJson').textContent = JSON.stringify(data, null, 2);
+        if (!res.ok) {
+          toast(data?.error?.message || 'Search failed', 'err');
+          $('results').innerHTML = `<div class="empty">${esc(data?.error?.message || 'Request failed')}</div>`;
+          $('pagination').innerHTML = '';
+          return;
+        }
+        renderResults(data);
+        loadHealthAndStats();
+      } catch (e) {
+        toast('Failed to reach server: ' + e.message, 'err');
+      }
+    }
+
+    function renderResults(data) {
+      const tokens = (data.analyzedTerms || []).length
+        ? ` &middot; tokens: <strong>[${data.analyzedTerms.map(esc).join(', ')}]</strong>`
+        : '';
+      $('metaBar').innerHTML =
+        `<span><strong>${data.totalHits}</strong> hit${data.totalHits === 1 ? '' : 's'} in <strong>${data.tookMs} ms</strong>${tokens}</span>` +
+        `<span>sort: <strong>${esc(data.sort)} ${esc(data.order)}</strong> &middot; page <strong>${data.page}</strong>/<strong>${Math.max(1, data.totalPages)}</strong></span>`;
+
+      if (!data.results || data.results.length === 0) {
+        const msg = data.message || 'No matching products found. Try broadening your query or clearing filters.';
+        $('results').innerHTML = `<div class="empty">${esc(msg)}</div>`;
+        $('pagination').innerHTML = '';
+        return;
+      }
+
+      state.productsById = {};
+      $('results').innerHTML = data.results.map(hit => {
+        const p = hit.product;
+        state.productsById[p.id] = p;
+        const terms = (hit.matchedTerms || []).map(t => `<span class="tag term">${esc(t)}</span>`).join('');
+        let breakdown = '';
+        if (hit.scoreBreakdown) {
+          const ts = Object.entries(hit.scoreBreakdown.termScores || {})
+            .map(([k, v]) => `${esc(k)}: ${Number(v).toFixed(4)}`).join('<br>') || '—';
+          const fc = Object.entries(hit.scoreBreakdown.fieldContributions || {})
+            .map(([k, v]) => `${esc(k)}: ${Number(v).toFixed(4)}`).join('<br>') || '—';
+          breakdown = `<div class="breakdown"><div><h4>Term Scores</h4>${ts}</div><div><h4>Field Contributions</h4>${fc}</div></div>`;
+        }
+        return `
+          <article class="card">
+            <div class="card-top">
+              <h3 class="card-title"><span class="card-id">${esc(p.id)}</span>${esc(p.name)}</h3>
+              <div class="price">${formatINR(p.price)}</div>
+            </div>
+            <p class="desc">${esc(p.description)}</p>
+            <div class="tags">
+              <span class="tag">${esc(p.category)}</span>
+              <span class="tag">${esc(p.brand)}</span>
+              <span class="tag rating">&#9733; ${Number(p.rating).toFixed(1)}</span>
+              ${hit.score > 0 ? `<span class="tag score">score ${Number(hit.score).toFixed(4)}</span>` : ''}
+              ${terms}
+              <div class="card-actions">
+                <button type="button" class="secondary sm" data-edit-id="${esc(p.id)}">Edit</button>
+                <button type="button" class="danger sm" data-delete-id="${esc(p.id)}">Delete</button>
+              </div>
+            </div>
+            ${breakdown}
+          </article>`;
+      }).join('');
+
+      $('results').querySelectorAll('[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = state.productsById[btn.dataset.editId];
+          if (p) window.startEdit(p);
+        });
+      });
+      $('results').querySelectorAll('[data-delete-id]').forEach(btn => {
+        btn.addEventListener('click', () => window.deleteProduct(btn.dataset.deleteId));
+      });
+
+      if (data.totalPages > 1) {
+        $('pagination').innerHTML =
+          `<button type="button" class="secondary sm" ${data.page <= 1 ? 'disabled' : ''} onclick="goPage(${data.page - 1})">&larr; Prev</button>` +
+          `<span>Page ${data.page} of ${data.totalPages}</span>` +
+          `<button type="button" class="secondary sm" ${data.page >= data.totalPages ? 'disabled' : ''} onclick="goPage(${data.page + 1})">Next &rarr;</button>`;
+      } else {
+        $('pagination').innerHTML = '';
+      }
+    }
+
+    window.goPage = p => { state.page = p; runSearch(); };
+
+    window.startEdit = p => {
+      state.editingId = p.id;
+      $('formTitle').textContent = 'Edit Product ' + p.id;
+      $('saveProdBtn').textContent = 'Save Changes';
+      $('cancelEditBtn').style.display = 'inline-block';
+      $('pId').value = p.id;
+      $('pId').disabled = true;
+      $('pName').value = p.name;
+      $('pDesc').value = p.description;
+      $('pCategory').value = p.category;
+      $('pBrand').value = p.brand;
+      $('pPrice').value = p.price;
+      $('pRating').value = p.rating;
+      $('pName').focus();
+    };
+
+    function clearEdit() {
+      state.editingId = null;
+      $('formTitle').textContent = 'Add Product';
+      $('saveProdBtn').textContent = 'Add Product';
+      $('cancelEditBtn').style.display = 'none';
+      $('pId').disabled = false;
+      $('productForm').reset();
+    }
+
+    window.deleteProduct = async id => {
+      const res = await fetch('/api/v1/products/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data?.error?.message || 'Delete failed', 'err');
+        return;
+      }
+      toast('Deleted ' + id + ' and pruned index postings');
+      if (state.editingId === id) clearEdit();
+      runSearch();
+    };
+
+    $('searchForm').addEventListener('submit', e => { e.preventDefault(); state.page = 1; runSearch(); });
+    ['category', 'sort', 'order', 'pageSize', 'explain'].forEach(id => {
+      $(id).addEventListener('change', () => { state.page = 1; runSearch(); });
+    });
+    $('resetBtn').addEventListener('click', () => {
+      $('q').value = '';
+      $('category').value = '';
+      $('brand').value = '';
+      $('minPrice').value = '';
+      $('maxPrice').value = '';
+      $('sort').value = 'relevance';
+      $('order').value = '';
+      $('pageSize').value = '10';
+      $('explain').checked = true;
+      state.page = 1;
+      runSearch();
+    });
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $('q').value = btn.dataset.q ?? '';
+        $('category').value = btn.dataset.cat ?? '';
+        $('brand').value = '';
+        $('minPrice').value = btn.dataset.min ?? '';
+        $('maxPrice').value = btn.dataset.max ?? '';
+        $('sort').value = btn.dataset.sort ?? 'relevance';
+        $('order').value = btn.dataset.order ?? '';
+        state.page = 1;
+        runSearch();
+      });
+    });
+
+    $('productForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const payload = {
+        id: $('pId').value.trim(),
+        name: $('pName').value.trim(),
+        description: $('pDesc').value.trim(),
+        category: $('pCategory').value.trim(),
+        brand: $('pBrand').value.trim(),
+        price: Number($('pPrice').value),
+        rating: Number($('pRating').value)
+      };
+      const isEdit = state.editingId !== null;
+      const url = isEdit ? '/api/v1/products/' + encodeURIComponent(state.editingId) : '/api/v1/products';
+      const method = isEdit ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data?.error?.message || 'Save failed', 'err');
+        return;
+      }
+      toast(isEdit ? 'Updated ' + payload.id + ' & reindexed' : 'Added ' + payload.id + ' to index');
+      clearEdit();
+      runSearch();
+    });
+
+    $('cancelEditBtn').addEventListener('click', clearEdit);
+    $('refreshStatsBtn').addEventListener('click', () => { loadHealthAndStats(); toast('Stats refreshed'); });
+
+    $('mergeCsvBtn').addEventListener('click', async () => {
+      const res = await fetch('/api/v1/import?mode=merge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/csv; charset=utf-8' },
+        body: SAMPLE_CSV
+      });
+      const data = await res.json();
+      if (!res.ok) { toast(data?.error?.message || 'Import failed', 'err'); return; }
+      toast(`CSV merged: +${data.addedCount} added, ${data.updatedCount} updated (total ${data.totalProductsAfter})`);
+      runSearch();
+    });
+
+    $('reloadBtn').addEventListener('click', async () => {
+      const res = await fetch('/api/v1/reload', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) { toast(data?.error?.message || 'Reload failed', 'err'); return; }
+      toast(`Reloaded ${data.totalProductsAfter} products from disk JSON`);
+      clearEdit();
+      runSearch();
+    });
+
+    runSearch();
+  </script>
+</body>
+</html>
