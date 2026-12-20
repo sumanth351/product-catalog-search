@@ -2,6 +2,7 @@ package com.catalogsearch.model;
 
 import com.catalogsearch.index.Field;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -16,6 +17,7 @@ public record IndexStats(
         Map<Field, Double> fieldWeights,
         String rankingAlgorithm,
         Map<String, Object> rankingParameters,
+        List<String> categories,
         long totalSearches,
         long totalMutations,
         long uptimeMs,

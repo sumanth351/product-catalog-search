@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.function.Supplier;
 
@@ -220,6 +221,20 @@ public final class InvertedIndex {
 
     public String normalizedBrandUnsafe(String docId) {
         return docBrands.get(docId);
+    }
+
+    /**
+     * Returns sorted unique category display names currently indexed (case-insensitively deduplicated).
+     */
+    public List<String> categoriesUnsafe() {
+        Map<String, String> byNormalized = new TreeMap<>();
+        for (Product product : products.values()) {
+            String norm = docCategories.get(product.id());
+            if (norm != null && !norm.isEmpty()) {
+                byNormalized.putIfAbsent(norm, product.category());
+            }
+        }
+        return new ArrayList<>(byNormalized.values());
     }
 
     public Map<String, Posting> postingsUnsafe(String term) {

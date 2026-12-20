@@ -157,6 +157,7 @@ public final class ProductCodec {
         m.put("rankingAlgorithm", stats.rankingAlgorithm());
         m.put("currency", "INR");
         m.put("rankingParameters", stats.rankingParameters());
+        m.put("categories", stats.categories());
         m.put("totalSearches", stats.totalSearches());
         m.put("totalMutations", stats.totalMutations());
         m.put("uptimeMs", stats.uptimeMs());

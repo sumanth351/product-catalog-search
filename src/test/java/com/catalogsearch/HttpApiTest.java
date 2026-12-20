@@ -74,7 +74,33 @@ public final class HttpApiTest {
             Map<String, Object> statsMap = (Map<String, Object>) Json.parse(stats.body());
             Assert.assertEquals("INR", statsMap.get("currency"), "Stats reports INR currency");
             Assert.assertEquals(2L, statsMap.get("productCount"), "Stats reports productCount");
+            Assert.assertEquals(List.of("Accessories", "Audio"), statsMap.get("categories"), "Stats returns sorted dynamic categories");
             Assert.assertTrue(statsMap.get("memory") instanceof Map<?, ?>, "Stats includes memory object");
+
+            // Verify adding a product with a brand-new category updates /api/v1/stats categories dynamically
+            String mobBody = """
+                    {"id":"M1","name":"Phone X","description":"5G smartphone","category":"Mobiles","brand":"Nova","price":29999.0,"rating":4.7}
+                    """;
+            HttpResponse<String> addedMob = client.send(
+                    HttpRequest.newBuilder(URI.create(base + "/api/v1/products"))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(mobBody)).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            Assert.assertEquals(201, addedMob.statusCode(), "Add Mobiles product returns 201");
+            Map<String, Object> statsAfterAdd = (Map<String, Object>) Json.parse(
+                    client.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/stats")).GET().build(),
+                            HttpResponse.BodyHandlers.ofString()).body());
+            Assert.assertEquals(List.of("Accessories", "Audio", "Mobiles"), statsAfterAdd.get("categories"),
+                    "Newly added category 'Mobiles' must appear in stats.categories");
+
+            // Deleting the only product in 'Mobiles' removes it from stats.categories
+            client.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/products/M1")).DELETE().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            Map<String, Object> statsAfterDel = (Map<String, Object>) Json.parse(
+                    client.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/stats")).GET().build(),
+                            HttpResponse.BodyHandlers.ofString()).body());
+            Assert.assertEquals(List.of("Accessories", "Audio"), statsAfterDel.get("categories"),
+                    "Removed empty category 'Mobiles' must disappear from stats.categories");
         } finally {
             server.stop();
             Files.deleteIfExists(tempFile);

@@ -397,14 +397,6 @@
           <label class="field">Category
             <select id="category">
               <option value="">All categories</option>
-              <option>Accessories</option>
-              <option>Audio</option>
-              <option>Books</option>
-              <option>Electronics</option>
-              <option>Home</option>
-              <option>Kitchen</option>
-              <option>Office</option>
-              <option>Sports</option>
             </select>
           </label>
           <label class="field">Brand
@@ -488,9 +480,10 @@
             <input id="pName" type="text" placeholder="Product Name" required>
             <textarea id="pDesc" rows="2" placeholder="Description"></textarea>
             <div class="row-2">
-              <input id="pCategory" type="text" placeholder="Category" required>
+              <input id="pCategory" type="text" list="categoryOptions" placeholder="Category" required>
               <input id="pBrand" type="text" placeholder="Brand" required>
             </div>
+            <datalist id="categoryOptions"></datalist>
             <div class="row-2">
               <input id="pPrice" type="number" step="0.01" min="0" placeholder="Price (&#8377;)" required>
               <input id="pRating" type="number" step="0.1" min="0" max="5" placeholder="Rating (0-5)" required>
@@ -543,6 +536,22 @@
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     }
 
+    function syncCategoryDropdown(categories) {
+      const list = Array.isArray(categories) ? categories : [];
+      const select = $('category');
+      const prev = select.value;
+      const prevLower = prev.toLowerCase();
+      select.innerHTML = '<option value="">All categories</option>' +
+        list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+      const matched = list.find(c => c.toLowerCase() === prevLower);
+      select.value = matched ?? '';
+
+      const datalist = $('categoryOptions');
+      if (datalist) {
+        datalist.innerHTML = list.map(c => `<option value="${esc(c)}"></option>`).join('');
+      }
+    }
+
     async function loadHealthAndStats() {
       try {
         const [hRes, sRes] = await Promise.all([fetch('/health'), fetch('/api/v1/stats')]);
@@ -555,6 +564,7 @@
         $('stTerms').textContent = s.uniqueTerms;
         $('stPostings').textContent = s.totalPostings;
         $('stHeap').textContent = (s.memory?.usedHeapMb ?? 0).toFixed(1);
+        syncCategoryDropdown(s.categories);
       } catch (e) {
         $('healthPill').innerHTML = 'status: <strong>error</strong>';
       }
@@ -702,6 +712,7 @@
       }
       toast('Deleted ' + id + ' and pruned index postings');
       if (state.editingId === id) clearEdit();
+      await loadHealthAndStats();
       runSearch();
     };
 
@@ -762,6 +773,7 @@
       }
       toast(isEdit ? 'Updated ' + payload.id + ' & reindexed' : 'Added ' + payload.id + ' to index');
       clearEdit();
+      await loadHealthAndStats();
       runSearch();
     });
 
@@ -777,6 +789,7 @@
       const data = await res.json();
       if (!res.ok) { toast(data?.error?.message || 'Import failed', 'err'); return; }
       toast(`CSV merged: +${data.addedCount} added, ${data.updatedCount} updated (total ${data.totalProductsAfter})`);
+      await loadHealthAndStats();
       runSearch();
     });
 
@@ -786,10 +799,14 @@
       if (!res.ok) { toast(data?.error?.message || 'Reload failed', 'err'); return; }
       toast(`Reloaded ${data.totalProductsAfter} products from disk JSON`);
       clearEdit();
+      await loadHealthAndStats();
       runSearch();
     });
 
-    runSearch();
+    (async () => {
+      await loadHealthAndStats();
+      runSearch();
+    })();
   </script>
 </body>
 </html>

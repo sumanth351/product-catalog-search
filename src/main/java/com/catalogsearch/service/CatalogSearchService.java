@@ -349,6 +349,7 @@ public final class CatalogSearchService {
                 ranker.fieldWeights(),
                 ranker.name(),
                 ranker.parameters(),
+                index.categoriesUnsafe(),
                 totalSearches.sum(),
                 totalMutations.sum(),
                 uptimeMs,
