@@ -28,6 +28,8 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
+      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
     }
     header {
       border-bottom: 1px solid var(--border);
@@ -54,10 +56,13 @@
       display: flex;
       align-items: center;
       gap: 12px;
+      min-width: 0;
     }
+    .brand > div { min-width: 0; }
     .brand-badge {
       width: 36px;
       height: 36px;
+      flex-shrink: 0;
       border-radius: 9px;
       background: linear-gradient(135deg, #0ea5e9, #6366f1);
       display: grid;
@@ -150,6 +155,7 @@
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
+      min-width: 0;
     }
     label.check {
       flex-direction: row;
@@ -184,12 +190,13 @@
     .chip:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
     .layout {
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: minmax(0, 1fr) 340px;
       gap: 16px;
       align-items: start;
     }
+    .layout > * { min-width: 0; }
     @media (max-width: 920px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
     }
     .meta-bar {
       display: flex;
@@ -364,6 +371,63 @@
       margin: 8px 0 0;
     }
     summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+    button { touch-action: manipulation; }
+
+    /* Mobile & small tablet optimizations */
+    @media (max-width: 640px) {
+      header { position: static; }
+      .wrap { padding: 0 12px; }
+      .header-inner { gap: 10px; padding: 12px 0; }
+      h1 { font-size: 15.5px; }
+      .subtitle { font-size: 11px; }
+      .pills { gap: 6px; width: 100%; }
+      .pill { font-size: 11px; padding: 3px 8px; }
+      main { padding: 12px 0 36px; }
+      .panel { padding: 12px; margin-bottom: 12px; }
+      .search-row { flex-wrap: wrap; gap: 8px; }
+      .search-input { flex: 1 1 100%; width: 100%; padding: 11px 12px; }
+      .search-row button { flex: 1 1 0; padding: 10px 12px; min-height: 42px; }
+      input[type="text"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+        min-height: 42px;
+      }
+      label.check { padding-bottom: 4px; min-height: 36px; grid-column: 1 / -1; }
+      label.check input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; }
+      .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+      .quick-queries { gap: 6px; margin-top: 10px; }
+      .chip { padding: 6px 10px; font-size: 12px; }
+      .meta-bar { font-size: 12px; gap: 4px; }
+      .card { padding: 12px; }
+      .card-top { flex-wrap: wrap; gap: 6px; }
+      .card-title { font-size: 15px; flex: 1 1 180px; }
+      .price { font-size: 15px; }
+      .card-actions {
+        width: 100%;
+        margin-left: 0;
+        margin-top: 4px;
+        justify-content: flex-end;
+      }
+      .card-actions button { min-height: 36px; padding: 6px 14px; }
+      .stat-val { font-size: 16px; }
+      .stat-grid { gap: 6px; }
+      .pagination { gap: 8px; }
+      .pagination button { min-height: 38px; padding: 6px 12px; }
+      .toast {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        text-align: center;
+      }
+      details pre { font-size: 10.5px; }
+    }
+
+    @media (max-width: 420px) {
+      .breakdown { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .row-2 { grid-template-columns: minmax(0, 1fr); }
+    }
   </style>
 </head>
 <body>
