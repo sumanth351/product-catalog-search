@@ -169,6 +169,18 @@ public final class ProductCodec {
         mem.put("maxHeapMb", Math.round((stats.maxHeapBytes() / (1024.0 * 1024.0)) * 100.0) / 100.0);
         mem.put("method", "JVM Runtime totalMemory() - freeMemory()");
         m.put("memory", mem);
+
+        if (stats.wal() != null) {
+            Map<String, Object> walMap = new LinkedHashMap<>();
+            walMap.put("enabled", stats.wal().enabled());
+            if (stats.wal().path() != null) {
+                walMap.put("path", stats.wal().path());
+            }
+            walMap.put("entryCount", stats.wal().entryCount());
+            walMap.put("sizeBytes", stats.wal().sizeBytes());
+            walMap.put("syncOnWrite", stats.wal().syncOnWrite());
+            m.put("wal", walMap);
+        }
         return m;
     }
 

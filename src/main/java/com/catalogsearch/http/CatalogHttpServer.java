@@ -168,6 +168,12 @@ public final class CatalogHttpServer {
             return;
         }
 
+        if (path.equals("/api/v1/wal/compact")) {
+            requireMethod(method, "POST");
+            handleWalCompact(exchange);
+            return;
+        }
+
         if (path.equals("/api/v1/products")) {
             if (method.equals("POST")) {
                 handleAddProduct(exchange);
@@ -329,6 +335,21 @@ public final class CatalogHttpServer {
         String mode = params.getOrDefault("mode", "replace");
         ImportReport report = loadDatasetFromFile(service, configuredDataFile, mode);
         sendJson(exchange, 200, ProductCodec.toMap(report));
+    }
+
+    private void handleWalCompact(HttpExchange exchange) throws IOException {
+        try {
+            var report = service.compactWal();
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("compacted", true);
+            resp.put("previousEntries", report.previousEntries());
+            resp.put("previousSizeBytes", report.previousSizeBytes());
+            resp.put("newSizeBytes", report.newSizeBytes());
+            resp.put("snapshotProducts", report.snapshotProducts());
+            sendJson(exchange, 200, resp);
+        } catch (IllegalStateException e) {
+            throw new ApiException(400, "WAL_DISABLED", e.getMessage());
+        }
     }
 
     /**

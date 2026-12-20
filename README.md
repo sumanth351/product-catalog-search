@@ -1,5 +1,6 @@
 # Product Catalog Search and Ranking
 
+[![CI](https://github.com/sumanth351/product-catalog-search/actions/workflows/ci.yml/badge.svg)](https://github.com/sumanth351/product-catalog-search/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat&logo=render&logoColor=white)](https://product-catalog-search.onrender.com)
 [![GitHub](https://img.shields.io/badge/Source-GitHub-181717?style=flat&logo=github)](https://github.com/sumanth351/product-catalog-search)
 
@@ -34,11 +35,13 @@ product-catalog-search/
 │   │   ├── analysis/                       # TextAnalyzer interface & StandardTextAnalyzer
 │   │   ├── index/                          # Field enum, Posting, InvertedIndex, ProductValidator
 │   │   ├── ranking/                        # Ranker interface, ScoreResult, Bm25FieldRanker, TfidfRanker
-│   │   ├── service/                        # CatalogSearchService, SortBy, SortOrder
+│   │   ├── service/                        # CatalogSearchService (bounded Top-K min-heap), SortBy, SortOrder
+│   │   ├── storage/                        # Append-only NDJSON WriteAheadLog (replay + compaction)
 │   │   ├── io/                             # Strict RFC 8259 Json codec, ProductCodec, RFC 4180 CsvProductParser
 │   │   └── http/                           # CatalogHttpServer (com.sun.net.httpserver.HttpServer) & ApiException
-│   ├── test/java/com/catalogsearch/        # Zero-dependency unit, concurrency, and HTTP integration tests
-│   └── bench/java/com/catalogsearch/       # Standalone synthetic benchmark utility
+│   ├── test/java/com/catalogsearch/        # 35 zero-dependency unit, WAL, concurrency, and HTTP tests
+│   └── bench/java/com/catalogsearch/       # Dense (10k) + Zipfian (50k / 25k+ terms) benchmark utility
+├── .github/workflows/ci.yml                # Automated build & test workflow on every push/PR
 └── README.md
 ```
 
@@ -47,7 +50,8 @@ product-catalog-search/
 - **Analysis (`com.catalogsearch.analysis`)**: Normalizes text identically at index time and query time via Unicode NFKD decomposition, diacritic stripping, locale-independent lowercasing (`Locale.ROOT`), splitting on non-ASCII-alphanumeric characters (preserving model numbers such as `4k`, `xm5`, `100w`), and stop-word removal.
 - **Inverted Index (`com.catalogsearch.index`)**: Maps each normalized term to a posting map (`docId -> Posting`) storing per-field term frequencies (`name`, `brand`, `category`, `description`). Maintains a reverse document-to-terms map (`docTerms`) and per-field token length totals so `add`, `update`, and `remove` run incrementally in O(terms in document) and prune empty term entries — never rebuilding the full index per query.
 - **Ranking (`com.catalogsearch.ranking`)**: Scores candidate documents returned from the inverted index using the pluggable `Ranker` strategy (`Bm25FieldRanker` by default, or `TfidfRanker` via `--ranker tfidf`).
-- **Service (`com.catalogsearch.service`)**: Coordinates validation, candidate gathering, structured filtering, ranking, deterministic tie-breaking, pagination, bulk import reporting, and runtime metrics.
+- **Service (`com.catalogsearch.service`)**: Coordinates validation, candidate gathering, structured filtering, ranking, **bounded Top-K min-heap selection** (`O(M log K)` time, `O(K)` memory instead of sorting all `M` candidates), deterministic tie-breaking, pagination, bulk import reporting, and runtime metrics.
+- **Durability (`com.catalogsearch.storage`)**: Optional append-only NDJSON **Write-Ahead Log (WAL)** recording `ADD`, `UPDATE`, `DELETE`, and `REPLACE` mutations *before* updating memory (with configurable `fsync`). Replays cleanly on startup, skips truncated/corrupt tail records left by mid-write crashes, and supports atomic log compaction via `POST /api/v1/wal/compact`.
 - **HTTP Layer (`com.catalogsearch.http`)**: Thin REST adapter over `CatalogSearchService` using the JDK's `HttpServer` with a bounded worker thread pool, `X-Request-Id` headers, strict parameter validation, and structured JSON error responses.
 
 ### Concurrency Model
@@ -201,6 +205,8 @@ All options fall back to environment variables so containers (Render, Railway, F
 --port <num>       HTTP port (default: $PORT or 8080)
 --threads <num>    Worker thread pool size (default: $THREADS or CPU count, min 4)
 --data <path>      Initial JSON or CSV catalog file (default: $DATA_FILE)
+--wal <path>       Append-only Write-Ahead Log file path (default: $WAL_FILE, optional)
+--wal-sync <bool>  Fsync WAL on every write (default: $WAL_SYNC or true)
 --ranker <name>    Ranking algorithm: bm25f or tfidf (default: $RANKER or bm25f)
 --bm25-k1 <val>    BM25F k1 saturation parameter (default: 1.2)
 --bm25-b <val>     BM25F b length normalization parameter (default: 0.75)
@@ -264,6 +270,7 @@ All endpoints accept and return UTF-8 JSON (except `POST /api/v1/import`, which 
 | `DELETE` | `/api/v1/products/{id}` | Remove a product and prune index postings (`200 OK`, `404` if missing) |
 | `POST` | `/api/v1/import?mode=replace\|merge` | Import JSON array, `{mode, products}`, `{mode, csv}`, or raw `text/csv` |
 | `POST` | `/api/v1/reload?mode=replace\|merge` | Reload the dataset file passed via `--data` |
+| `POST` | `/api/v1/wal/compact` | Atomically compact the Write-Ahead Log to a single live snapshot (`400` if WAL disabled) |
 
 ### Example `curl` Commands
 
@@ -304,31 +311,43 @@ curl -X POST http://127.0.0.1:8080/api/v1/reload
 
 ---
 
-## Measured Benchmark Results
+## Measured Benchmark Results (Before vs. After Top-K Min-Heap)
 
-Observed output from `.\scripts\bench.ps1 -Docs 10000 -Iterations 500 -Warmup 100`:
+Measured on **Java 21.0.13.1 (Microsoft) | Windows 11 10.0 (`amd64`) | 16 CPUs | seed `42` | 100 warmup, 500 timed iterations**.
+Memory method: settled JVM heap delta (`System.gc()` + sleep, `totalMemory() - freeMemory()`) after releasing raw input list.
 
-```text
-Environment       : Java 21.0.13.1 (Microsoft) | Windows 11 10.0 (amd64) | 16 CPUs
-Seed              : 42
-Corpus size       : 10000 products
-Unique terms      : 86
-Total postings    : 205900
-Total tokens      : 265212
-Index build time  : 587.55 ms (17020 docs/sec)
-Approx heap delta : 40.39 MB (4.1 KB/doc) [before=4.29 MB, after=44.68 MB]
-Memory method     : Settled JVM heap delta (System.gc() + sleep, totalMemory() - freeMemory()) after releasing input list
-Query mix         : 5 distinct queries (100 warmup, 500 timed iterations)
-Latency (avg)     : 3.084 ms
-Latency (p50)     : 3.365 ms
-Latency (p95)     : 5.624 ms
-Latency (p99)     : 6.006 ms
-Latency (min/max) : 0.616 ms / 7.428 ms
-Throughput (est.) : 324.2 queries/sec
-Total hits check  : 899520
+Both runs produced identical candidate counts (`Total hits check`: `876,000` dense, `11,256,880` Zipfian).
+
+### 1. Dense Synthetic Corpus (10,000 products, 90 unique terms, 206,199 postings)
+
+| Metric | BEFORE (Full Sort `O(M log M)`) | AFTER (Top-K Min-Heap `O(M log K)`) | Change |
+|---|---:|---:|---:|
+| Index build time | `793.88 ms` (`12,596 docs/s`) | `855.66 ms` (`11,687 docs/s`) | — |
+| Approx. heap delta | `40.63 MB` (`4.2 KB/doc`) | `40.72 MB` (`4.2 KB/doc`) | — |
+| Latency (avg) | `5.922 ms` | **`3.984 ms`** | **−32.7% (`1.49×`)** |
+| Latency (p50) | `6.439 ms` | **`4.072 ms`** | **−36.8%** |
+| Latency (p95) | `11.061 ms` | **`7.679 ms`** | **−30.6%** |
+| Latency (p99) | `13.399 ms` | **`8.747 ms`** | **−34.7%** |
+| Latency (min / max) | `1.011 / 16.507 ms` | **`0.799 / 10.503 ms`** | — |
+| Throughput (est.) | `168.9 qps` | **`251.0 qps`** | **+48.6%** |
+
+### 2. High-Vocabulary Zipfian Corpus (50,000 products, 25,021 unique terms, 1,151,298 postings, `s = 1.07`)
+
+| Metric | BEFORE (Full Sort `O(M log M)`) | AFTER (Top-K Min-Heap `O(M log K)`) | Change |
+|---|---:|---:|---:|
+| Index build time | `2,744.33 ms` (`18,219 docs/s`) | `2,566.45 ms` (`19,482 docs/s`) | — |
+| Approx. heap delta | `228.70 MB` (`4.7 KB/doc`) | `229.08 MB` (`4.7 KB/doc`) | — |
+| Latency (avg) | `55.729 ms` | **`28.838 ms`** | **−48.3% (`1.93×`)** |
+| Latency (p50) | `30.536 ms` | **`23.181 ms`** | **−24.1%** |
+| Latency (p95) | `150.905 ms` | **`67.309 ms`** | **−55.4% (`2.24×`)** |
+| Latency (p99) | `167.036 ms` | **`81.057 ms`** | **−51.5% (`2.06×`)** |
+| Latency (min / max) | `0.089 / 207.919 ms` | **`0.096 / 97.845 ms`** | — |
+| Throughput (est.) | `17.9 qps` | **`34.7 qps`** | **+93.9%** |
+
+Reproduce anytime with:
+```powershell
+.\scripts\bench.ps1 -Mode both -Docs 10000 -ZipfDocs 50000 -Vocab 25000 -Iterations 500 -Warmup 100
 ```
-
-> Note on synthetic vocabulary: because the synthetic benchmark generator samples from a small vocabulary (86 unique terms), common queries match thousands of candidate documents per query, making this a heavier posting-list scoring workload than a sparse real-world catalog of the same size.
 
 ---
 
@@ -359,8 +378,7 @@ totalProductsAfter=25
 
 ## Limitations
 
-- **In-memory only:** Index state is not persisted across restarts (reload from JSON/CSV on startup).
+- **Single-node architecture:** Not distributed/sharded across multiple nodes (uses a single `ReentrantReadWriteLock` for thread safety). Multi-million-SKU scale would require document sharding, scatter-gather query aggregation, and WAND/Block-Max posting skipping.
+- **Ephemeral cloud disk:** The Write-Ahead Log (`--wal` / `WAL_FILE`) provides crash durability on persistent disks; on Render's free tier, `/tmp/catalog.wal` resets when the container spins down or redeploys.
 - **Lexical matching only:** No stemming (e.g., `running` vs `run`), synonym graphs, fuzzy/typo tolerance, phrase proximity, or semantic embeddings.
-- **Full candidate sort:** Matching candidate IDs for a query are scored and sorted in full before pagination rather than using a bounded top-K heap or WAND/Block-Max skipping (fast for tens of thousands of products; optimize for multi-million-SKU catalogs).
-- **Write locking:** A single `ReentrantReadWriteLock` serializes mutations against reads; very high write rates would benefit from segmented indexes or immutable snapshots.
 - **Built-in JDK `HttpServer`:** Suited for local/modest production loads without external dependencies; no TLS termination, rate limiting, or authentication built in.

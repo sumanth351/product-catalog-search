@@ -1,6 +1,7 @@
 package com.catalogsearch.model;
 
 import com.catalogsearch.index.Field;
+import com.catalogsearch.storage.WriteAheadLog;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,7 @@ public record IndexStats(
         long totalMutations,
         long uptimeMs,
         long usedHeapBytes,
-        long maxHeapBytes
+        long maxHeapBytes,
+        WriteAheadLog.WalStatus wal
 ) {
 }

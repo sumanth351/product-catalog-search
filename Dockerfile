@@ -21,6 +21,8 @@ COPY --chown=appuser:appgroup web ./web
 ENV HOST=0.0.0.0 \
     PORT=8080 \
     DATA_FILE=data/sample_catalog.json \
+    WAL_FILE=/tmp/catalog.wal \
+    WAL_SYNC=true \
     RANKER=bm25f
 
 EXPOSE 8080

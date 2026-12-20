@@ -57,6 +57,12 @@ public final class TestRunner {
                 // Concurrency
                 new NamedTest("ConcurrencyTest.concurrentReadsAndWritesStayConsistent", ConcurrencyTest::concurrentReadsAndWritesStayConsistent),
 
+                // WAL durability & Top-K tie-breaking
+                new NamedTest("WalDurabilityTest.addUpdateDeleteReplayAcrossRestart", WalDurabilityTest::addUpdateDeleteReplayAcrossRestart),
+                new NamedTest("WalDurabilityTest.corruptTailRecordIsSkippedSafely", WalDurabilityTest::corruptTailRecordIsSkippedSafely),
+                new NamedTest("WalDurabilityTest.compactionShrinksLogAndPreservesState", WalDurabilityTest::compactionShrinksLogAndPreservesState),
+                new NamedTest("WalDurabilityTest.topKMatchesFullSortTieBreaking", WalDurabilityTest::topKMatchesFullSortTieBreaking),
+
                 // End-to-end HTTP REST API
                 new NamedTest("HttpApiTest.healthStatsAndSearchLifecycle", HttpApiTest::healthStatsAndSearchLifecycle),
                 new NamedTest("HttpApiTest.crudEndpointsAndErrorStatuses", HttpApiTest::crudEndpointsAndErrorStatuses),

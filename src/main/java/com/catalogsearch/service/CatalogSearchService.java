@@ -13,22 +13,27 @@ import com.catalogsearch.model.SearchResult;
 import com.catalogsearch.ranking.Bm25FieldRanker;
 import com.catalogsearch.ranking.Ranker;
 import com.catalogsearch.ranking.ScoreResult;
+import com.catalogsearch.storage.WriteAheadLog;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Core search service decoupling index management, query execution, filtering,
- * ranking, sorting, pagination, and dataset import from the HTTP transport layer.
+ * ranking, bounded Top-K min-heap selection, pagination, dataset import,
+ * optional write-ahead log (WAL) durability, and metrics from the HTTP layer.
  */
 public final class CatalogSearchService {
 
@@ -39,17 +44,24 @@ public final class CatalogSearchService {
 
     private final InvertedIndex index;
     private final Ranker ranker;
+    private final WriteAheadLog wal;
+    private final Object walLock = new Object();
     private final long startedAtMs;
     private final LongAdder totalSearches = new LongAdder();
     private final LongAdder totalMutations = new LongAdder();
 
     public CatalogSearchService() {
-        this(new InvertedIndex(new StandardTextAnalyzer()), new Bm25FieldRanker());
+        this(new InvertedIndex(new StandardTextAnalyzer()), new Bm25FieldRanker(), null);
     }
 
     public CatalogSearchService(InvertedIndex index, Ranker ranker) {
+        this(index, ranker, null);
+    }
+
+    public CatalogSearchService(InvertedIndex index, Ranker ranker, WriteAheadLog wal) {
         this.index = index;
         this.ranker = ranker;
+        this.wal = wal;
         this.startedAtMs = System.currentTimeMillis();
     }
 
@@ -61,18 +73,30 @@ public final class CatalogSearchService {
         return ranker;
     }
 
-    // ---- CRUD operations ----
+    public WriteAheadLog wal() {
+        return wal;
+    }
+
+    // ---- CRUD operations (write-ahead logged when WAL is configured) ----
 
     /**
      * Adds a validated product. Returns {@code false} if a product with the same ID already exists.
      */
     public boolean addProduct(Product raw) {
         Product product = ProductValidator.validateAndNormalize(raw);
-        boolean added = index.add(product);
-        if (added) {
-            totalMutations.increment();
+        synchronized (walLock) {
+            if (index.get(product.id()).isPresent()) {
+                return false;
+            }
+            if (wal != null) {
+                appendToWal(() -> wal.appendAdd(product));
+            }
+            boolean added = index.add(product);
+            if (added) {
+                totalMutations.increment();
+            }
+            return added;
         }
-        return added;
     }
 
     /**
@@ -80,11 +104,19 @@ public final class CatalogSearchService {
      */
     public boolean updateProduct(Product raw) {
         Product product = ProductValidator.validateAndNormalize(raw);
-        boolean updated = index.update(product);
-        if (updated) {
-            totalMutations.increment();
+        synchronized (walLock) {
+            if (index.get(product.id()).isEmpty()) {
+                return false;
+            }
+            if (wal != null) {
+                appendToWal(() -> wal.appendUpdate(product));
+            }
+            boolean updated = index.update(product);
+            if (updated) {
+                totalMutations.increment();
+            }
+            return updated;
         }
-        return updated;
     }
 
     public Optional<Product> getProduct(String id) {
@@ -98,20 +130,40 @@ public final class CatalogSearchService {
         if (id == null || id.isBlank()) {
             return Optional.empty();
         }
-        Optional<Product> removed = index.remove(id.trim());
-        if (removed.isPresent()) {
-            totalMutations.increment();
+        String trimmed = id.trim();
+        synchronized (walLock) {
+            if (index.get(trimmed).isEmpty()) {
+                return Optional.empty();
+            }
+            if (wal != null) {
+                appendToWal(() -> wal.appendDelete(trimmed));
+            }
+            Optional<Product> removed = index.remove(trimmed);
+            if (removed.isPresent()) {
+                totalMutations.increment();
+            }
+            return removed;
         }
-        return removed;
+    }
+
+    /**
+     * Atomically compacts the WAL to a single snapshot of the currently indexed products.
+     */
+    public WriteAheadLog.CompactionReport compactWal() {
+        if (wal == null) {
+            throw new IllegalStateException("Write-Ahead Log (WAL) is not enabled on this server.");
+        }
+        synchronized (walLock) {
+            try {
+                return wal.compact(index.allProducts());
+            } catch (IOException e) {
+                throw new UncheckedIOException("Failed to compact Write-Ahead Log", e);
+            }
+        }
     }
 
     /**
      * Imports a list of parsed products with duplicate and validation tracking.
-     *
-     * @param sourceFormat "json" or "csv"
-     * @param mode         "replace" (default; atomically swaps catalog) or "merge" (upserts by ID)
-     * @param rawProducts  products parsed from the source payload
-     * @param parseErrors  errors encountered during row/object parsing before validation
      */
     public ImportReport importProducts(
             String sourceFormat,
@@ -137,39 +189,52 @@ public final class CatalogSearchService {
         int updated = 0;
         int skipped = 0;
 
-        if (normalizedMode.equals("replace")) {
-            Map<String, Product> uniqueValid = new LinkedHashMap<>();
-            for (int i = 0; i < rawProducts.size(); i++) {
-                try {
-                    Product valid = ProductValidator.validateAndNormalize(rawProducts.get(i));
-                    if (uniqueValid.containsKey(valid.id())) {
-                        skipped++;
-                        errors.add("Duplicate product id '" + valid.id() + "' at entry " + (i + 1) + " (skipped; kept first occurrence)");
-                    } else {
-                        uniqueValid.put(valid.id(), valid);
-                        added++;
+        synchronized (walLock) {
+            if (normalizedMode.equals("replace")) {
+                Map<String, Product> uniqueValid = new LinkedHashMap<>();
+                for (int i = 0; i < rawProducts.size(); i++) {
+                    try {
+                        Product valid = ProductValidator.validateAndNormalize(rawProducts.get(i));
+                        if (uniqueValid.containsKey(valid.id())) {
+                            skipped++;
+                            errors.add("Duplicate product id '" + valid.id() + "' at entry " + (i + 1) + " (skipped; kept first occurrence)");
+                        } else {
+                            uniqueValid.put(valid.id(), valid);
+                            added++;
+                        }
+                    } catch (IllegalArgumentException e) {
+                        failed++;
+                        errors.add("Entry " + (i + 1) + ": " + e.getMessage());
                     }
-                } catch (IllegalArgumentException e) {
-                    failed++;
-                    errors.add("Entry " + (i + 1) + ": " + e.getMessage());
                 }
-            }
-            index.replaceAll(uniqueValid.values());
-            totalMutations.increment();
-        } else {
-            for (int i = 0; i < rawProducts.size(); i++) {
-                try {
-                    Product valid = ProductValidator.validateAndNormalize(rawProducts.get(i));
-                    boolean isNew = index.upsert(valid);
-                    if (isNew) {
-                        added++;
-                    } else {
-                        updated++;
+                if (wal != null) {
+                    appendToWal(() -> wal.appendReplace(uniqueValid.values()));
+                }
+                index.replaceAll(uniqueValid.values());
+                totalMutations.increment();
+            } else {
+                for (int i = 0; i < rawProducts.size(); i++) {
+                    try {
+                        Product valid = ProductValidator.validateAndNormalize(rawProducts.get(i));
+                        boolean existed = index.get(valid.id()).isPresent();
+                        if (wal != null) {
+                            if (existed) {
+                                appendToWal(() -> wal.appendUpdate(valid));
+                            } else {
+                                appendToWal(() -> wal.appendAdd(valid));
+                            }
+                        }
+                        boolean isNew = index.upsert(valid);
+                        if (isNew) {
+                            added++;
+                        } else {
+                            updated++;
+                        }
+                        totalMutations.increment();
+                    } catch (IllegalArgumentException e) {
+                        failed++;
+                        errors.add("Entry " + (i + 1) + ": " + e.getMessage());
                     }
-                    totalMutations.increment();
-                } catch (IllegalArgumentException e) {
-                    failed++;
-                    errors.add("Entry " + (i + 1) + ": " + e.getMessage());
                 }
             }
         }
@@ -190,7 +255,7 @@ public final class CatalogSearchService {
         );
     }
 
-    // ---- Search execution ----
+    // ---- Search execution with bounded Top-K min-heap selection (O(M log K) time, O(K) space) ----
 
     public SearchResult search(SearchQuery rawQuery) {
         long startNanos = System.nanoTime();
@@ -220,7 +285,6 @@ public final class CatalogSearchService {
             appliedFilters.put("maxPrice", q.maxPrice());
         }
 
-        // Query had non-blank text, yet analyzer removed everything (e.g. only stop words / punctuation).
         if (hasTextQuery && uniqueTerms.isEmpty()) {
             double tookMs = round3((System.nanoTime() - startNanos) / 1_000_000.0);
             return new SearchResult(
@@ -242,21 +306,34 @@ public final class CatalogSearchService {
 
         final String filterCat = normCategory;
         final String filterBrand = normBrand;
+        final long fromIndexLong = (long) (q.page() - 1) * q.pageSize();
+        final Comparator<SearchHit> comparator = buildComparator(q.sortBy(), q.sortOrder());
 
-        List<SearchHit> ranked = index.read(() -> {
+        record PageOutcome(long totalHits, List<SearchHit> pageHits) {
+        }
+
+        PageOutcome outcome = index.read(() -> {
             if (!hasTextQuery) {
-                // Browse mode: return all products matching structured filters.
-                List<SearchHit> browseHits = new ArrayList<>();
+                int maxPossible = index.docCount();
+                if (fromIndexLong >= maxPossible) {
+                    long total = 0L;
+                    for (Product product : index.productsUnsafe()) {
+                        if (matchesFilters(product, filterCat, filterBrand, q.minPrice(), q.maxPrice())) {
+                            total++;
+                        }
+                    }
+                    return new PageOutcome(total, List.of());
+                }
+                int heapLimit = (int) Math.min(fromIndexLong + q.pageSize(), maxPossible);
+                TopKCollector collector = new TopKCollector(heapLimit, comparator);
                 for (Product product : index.productsUnsafe()) {
                     if (matchesFilters(product, filterCat, filterBrand, q.minPrice(), q.maxPrice())) {
-                        browseHits.add(new SearchHit(product, 0.0, List.of(), null));
+                        collector.accept(new SearchHit(product, 0.0, List.of(), null));
                     }
                 }
-                browseHits.sort(buildComparator(q.sortBy(), q.sortOrder()));
-                return browseHits;
+                return new PageOutcome(collector.totalSeen(), collector.drainPage((int) fromIndexLong, q.pageSize()));
             }
 
-            // Collect union of postings across unique query terms (OR-semantics ranked by BM25F).
             int termCount = uniqueTerms.size();
             List<Map<String, Posting>> postingsPerTerm = new ArrayList<>(termCount);
             Set<String> candidateIds = new HashSet<>();
@@ -268,10 +345,23 @@ public final class CatalogSearchService {
             }
 
             if (candidateIds.isEmpty()) {
-                return List.of();
+                return new PageOutcome(0L, List.of());
             }
 
-            List<SearchHit> hits = new ArrayList<>(candidateIds.size());
+            int maxPossible = candidateIds.size();
+            if (fromIndexLong >= maxPossible) {
+                long total = 0L;
+                for (String docId : candidateIds) {
+                    Product product = index.getUnsafe(docId);
+                    if (product != null && matchesFilters(product, filterCat, filterBrand, q.minPrice(), q.maxPrice())) {
+                        total++;
+                    }
+                }
+                return new PageOutcome(total, List.of());
+            }
+
+            int heapLimit = (int) Math.min(fromIndexLong + q.pageSize(), maxPossible);
+            TopKCollector collector = new TopKCollector(heapLimit, comparator);
             List<Posting> alignedPostings = new ArrayList<>(termCount);
 
             for (String docId : candidateIds) {
@@ -281,40 +371,39 @@ public final class CatalogSearchService {
                 }
 
                 alignedPostings.clear();
-                List<String> matchedTerms = new ArrayList<>(termCount);
                 for (int i = 0; i < termCount; i++) {
-                    Posting p = postingsPerTerm.get(i).get(docId);
-                    alignedPostings.add(p);
-                    if (p != null) {
-                        matchedTerms.add(uniqueTerms.get(i));
-                    }
+                    alignedPostings.add(postingsPerTerm.get(i).get(docId));
                 }
 
                 ScoreResult scoreResult = ranker.score(docId, uniqueTerms, alignedPostings, index, q.explain());
-                hits.add(new SearchHit(
-                        product,
-                        round6(scoreResult.totalScore()),
-                        matchedTerms,
-                        q.explain() ? scoreResult : null
-                ));
+                double roundedScore = round6(scoreResult.totalScore());
+
+                // Build matchedTerms lazily only when the candidate actually enters the Top-K heap.
+                if (collector.wouldAccept(roundedScore, product)) {
+                    List<String> matchedTerms = new ArrayList<>(termCount);
+                    for (int i = 0; i < termCount; i++) {
+                        if (alignedPostings.get(i) != null) {
+                            matchedTerms.add(uniqueTerms.get(i));
+                        }
+                    }
+                    collector.accept(new SearchHit(
+                            product,
+                            roundedScore,
+                            matchedTerms,
+                            q.explain() ? scoreResult : null
+                    ));
+                } else {
+                    collector.countSkipped();
+                }
             }
 
-            hits.sort(buildComparator(q.sortBy(), q.sortOrder()));
-            return hits;
+            return new PageOutcome(collector.totalSeen(), collector.drainPage((int) fromIndexLong, q.pageSize()));
         });
 
-        long totalHits = ranked.size();
+        long totalHits = outcome.totalHits();
         int totalPages = totalHits == 0 ? 0 : (int) Math.ceil((double) totalHits / q.pageSize());
-        int fromIndex = (q.page() - 1) * q.pageSize();
-        List<SearchHit> pageHits;
-        if (fromIndex >= ranked.size()) {
-            pageHits = List.of();
-        } else {
-            int toIndex = Math.min(fromIndex + q.pageSize(), ranked.size());
-            pageHits = new ArrayList<>(ranked.subList(fromIndex, toIndex));
-        }
-
         double tookMs = round3((System.nanoTime() - startNanos) / 1_000_000.0);
+
         return new SearchResult(
                 rawText,
                 uniqueTerms,
@@ -328,7 +417,7 @@ public final class CatalogSearchService {
                 ranker.name(),
                 appliedFilters,
                 null,
-                pageHits
+                outcome.pageHits()
         );
     }
 
@@ -339,6 +428,9 @@ public final class CatalogSearchService {
         long usedHeap = rt.totalMemory() - rt.freeMemory();
         long maxHeap = rt.maxMemory();
         long uptimeMs = System.currentTimeMillis() - startedAtMs;
+        WriteAheadLog.WalStatus walStatus = wal == null
+                ? new WriteAheadLog.WalStatus(false, null, 0L, 0L, false)
+                : wal.status();
 
         return index.read(() -> new IndexStats(
                 index.docCount(),
@@ -354,7 +446,8 @@ public final class CatalogSearchService {
                 totalMutations.sum(),
                 uptimeMs,
                 usedHeap,
-                maxHeap
+                maxHeap,
+                walStatus
         ));
     }
 
@@ -366,7 +459,81 @@ public final class CatalogSearchService {
         return System.currentTimeMillis() - startedAtMs;
     }
 
-    // ---- Helpers ----
+    // ---- Bounded Top-K min-heap helper ----
+
+    private static final class TopKCollector {
+        private final int limit;
+        private final Comparator<SearchHit> comparator;
+        private final PriorityQueue<SearchHit> minHeap; // peek() returns WORST hit currently in top-K
+        private long totalSeen = 0L;
+
+        TopKCollector(int limit, Comparator<SearchHit> comparator) {
+            this.limit = limit;
+            this.comparator = comparator;
+            int initialCap = Math.max(1, Math.min(limit, 1024));
+            this.minHeap = new PriorityQueue<>(initialCap, comparator.reversed());
+        }
+
+        boolean wouldAccept(double score, Product product) {
+            if (limit <= 0) {
+                return false;
+            }
+            if (minHeap.size() < limit) {
+                return true;
+            }
+            SearchHit probe = new SearchHit(product, score, List.of(), null);
+            return comparator.compare(probe, minHeap.peek()) < 0;
+        }
+
+        void countSkipped() {
+            totalSeen++;
+        }
+
+        void accept(SearchHit hit) {
+            totalSeen++;
+            if (limit <= 0) {
+                return;
+            }
+            if (minHeap.size() < limit) {
+                minHeap.offer(hit);
+            } else if (comparator.compare(hit, minHeap.peek()) < 0) {
+                minHeap.poll();
+                minHeap.offer(hit);
+            }
+        }
+
+        long totalSeen() {
+            return totalSeen;
+        }
+
+        List<SearchHit> drainPage(int fromIndex, int pageSize) {
+            int size = minHeap.size();
+            if (fromIndex >= size) {
+                return List.of();
+            }
+            SearchHit[] ordered = new SearchHit[size];
+            for (int i = size - 1; i >= 0; i--) {
+                ordered[i] = minHeap.poll();
+            }
+            int toIndex = Math.min(fromIndex + pageSize, size);
+            return new ArrayList<>(Arrays.asList(ordered).subList(fromIndex, toIndex));
+        }
+    }
+
+    // ---- Internal helpers ----
+
+    @FunctionalInterface
+    private interface IoAction {
+        void run() throws IOException;
+    }
+
+    private static void appendToWal(IoAction action) {
+        try {
+            action.run();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to append mutation to Write-Ahead Log", e);
+        }
+    }
 
     private boolean matchesFilters(
             Product product,

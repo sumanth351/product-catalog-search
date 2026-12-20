@@ -17,8 +17,13 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Reproducible synthetic benchmark measuring index build time, query latency
- * (avg, p50, p95, p99, min, max), and approximate heap memory footprint.
+ * Reproducible benchmark reporting index build time, query latency
+ * (avg, p50, p95, p99, min, max), and approximate heap memory footprint
+ * across both:
+ * <ul>
+ *   <li>{@code dense}: 10k docs with a small 86-term vocabulary (heavy posting lists)</li>
+ *   <li>{@code zipfian}: 50k docs with a 25k+ unique-term Zipfian vocabulary (realistic skew)</li>
+ * </ul>
  */
 public final class SearchBenchmark {
 
@@ -39,32 +44,95 @@ public final class SearchBenchmark {
             "travel", "gaming", "mixing", "hiking", "home", "kitchen", "compact"
     };
     private static final String[] CATEGORIES = {
-            "Audio", "Electronics", "Office", "Kitchen", "Sports", "Accessories", "Home"
+            "Audio", "Electronics", "Office", "Kitchen", "Sports", "Accessories", "Home", "Books"
     };
     private static final String[] BRANDS = {
             "SoundWave", "NimbusAudio", "VergeTech", "KeyCraft", "Voltix",
-            "ErgoNest", "BrewMaster", "HearthWare", "TerraRun", "PackRight"
+            "ErgoNest", "BrewMaster", "HearthWare", "TerraRun", "PackRight",
+            "AuraHome", "IronPulse", "PressForge"
+    };
+
+    private static final String[] ZIPF_HEAD_WORDS = {
+            "wireless", "pro", "portable", "compact", "bluetooth", "usb", "smart",
+            "steel", "ergonomic", "fast", "studio", "premium", "battery", "display",
+            "audio", "gaming", "office", "home", "kitchen", "travel"
     };
 
     public static void main(String[] args) throws InterruptedException {
-        int docs = 10_000;
+        int denseDocs = 10_000;
+        int zipfDocs = 50_000;
+        int vocabSize = 25_000;
         int iterations = 500;
         int warmup = 100;
         long seed = 42L;
+        String mode = "both";
+        String label = System.getProperty("bench.label", "");
 
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
-                case "--docs" -> docs = Integer.parseInt(args[++i]);
+                case "--docs" -> denseDocs = Integer.parseInt(args[++i]);
+                case "--zipf-docs" -> zipfDocs = Integer.parseInt(args[++i]);
+                case "--vocab" -> vocabSize = Integer.parseInt(args[++i]);
                 case "--iterations" -> iterations = Integer.parseInt(args[++i]);
                 case "--warmup" -> warmup = Integer.parseInt(args[++i]);
                 case "--seed" -> seed = Long.parseLong(args[++i]);
+                case "--mode" -> mode = args[++i].trim().toLowerCase();
+                case "--label" -> label = args[++i];
                 default -> throw new IllegalArgumentException("Unknown flag: " + args[i]);
             }
         }
 
-        List<Product> corpus = generateCorpus(docs, seed);
+        System.out.printf("Environment       : Java %s (%s) | %s %s (%s) | %d CPUs%n",
+                System.getProperty("java.version"),
+                System.getProperty("java.vendor"),
+                System.getProperty("os.name"),
+                System.getProperty("os.version"),
+                System.getProperty("os.arch"),
+                Runtime.getRuntime().availableProcessors());
+        if (!label.isBlank()) {
+            System.out.printf("Run Label         : %s%n", label);
+        }
+        System.out.printf("Seed              : %d%n", seed);
+        System.out.println("Memory method     : Settled JVM heap delta (System.gc() + sleep, totalMemory() - freeMemory()) after releasing input list");
 
-        // Approximate memory measurement method: force GC before and after building index.
+        if (mode.equals("dense") || mode.equals("both")) {
+            List<Product> corpus = generateDenseCorpus(denseDocs, seed);
+            List<SearchQuery> queries = List.of(
+                    new SearchQuery("wireless headphones", null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("bluetooth noise canceling", "Audio", null, 2000.0, 30000.0, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("ergonomic keyboard", null, "KeyCraft", null, null, SortBy.PRICE, SortOrder.ASC, 1, 10, false),
+                    new SearchQuery("stainless steel espresso", "Kitchen", null, null, null, SortBy.RATING, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("travel", null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 20, false)
+            );
+            runSuite("Dense Synthetic Corpus (86-term vocab)", corpus, queries, warmup, iterations);
+        }
+
+        if (mode.equals("zipfian") || mode.equals("both")) {
+            String[] vocab = buildVocabulary(vocabSize);
+            double[] cdf = buildZipfCdf(vocab.length, 1.07);
+            List<Product> corpus = generateZipfianCorpus(zipfDocs, vocab, cdf, seed + 100);
+            List<SearchQuery> queries = List.of(
+                    new SearchQuery("wireless headphones", null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("wireless " + vocab[120], null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery(vocab[35] + " " + vocab[250] + " " + vocab[900], null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("portable " + vocab[45], "Electronics", null, 1000.0, 50000.0, SortBy.PRICE, SortOrder.ASC, 1, 10, false),
+                    new SearchQuery(vocab[4500] + " " + vocab[12000], null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
+                    new SearchQuery("studio", null, null, null, null, SortBy.RATING, SortOrder.DESC, 1, 10, false)
+            );
+            runSuite("High-Vocabulary Zipfian Corpus (" + vocabSize + " target vocab, s=1.07)", corpus, queries, warmup, iterations);
+        }
+    }
+
+    private static void runSuite(
+            String title,
+            List<Product> corpus,
+            List<SearchQuery> queries,
+            int warmup,
+            int iterations
+    ) throws InterruptedException {
+        System.out.println();
+        System.out.println("=== " + title + " ===");
+
         long memBefore = settledUsedHeapBytes();
 
         InvertedIndex index = new InvertedIndex(new StandardTextAnalyzer());
@@ -81,15 +149,6 @@ public final class SearchBenchmark {
 
         IndexStats stats = service.stats();
 
-        List<SearchQuery> queries = List.of(
-                new SearchQuery("wireless headphones", null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
-                new SearchQuery("bluetooth noise canceling", "Audio", null, 2000.0, 30000.0, SortBy.RELEVANCE, SortOrder.DESC, 1, 10, false),
-                new SearchQuery("ergonomic keyboard", null, "KeyCraft", null, null, SortBy.PRICE, SortOrder.ASC, 1, 10, false),
-                new SearchQuery("stainless steel espresso", "Kitchen", null, null, null, SortBy.RATING, SortOrder.DESC, 1, 10, false),
-                new SearchQuery("travel", null, null, null, null, SortBy.RELEVANCE, SortOrder.DESC, 1, 20, false)
-        );
-
-        // Warmup JVM JIT before timing.
         long sink = 0;
         for (int i = 0; i < warmup; i++) {
             sink += service.search(queries.get(i % queries.size())).totalHits();
@@ -116,15 +175,6 @@ public final class SearchBenchmark {
         double p95 = percentile(latenciesMs, 95.0);
         double p99 = percentile(latenciesMs, 99.0);
 
-        System.out.println("=== Product Catalog Search Benchmark ===");
-        System.out.printf("Environment       : Java %s (%s) | %s %s (%s) | %d CPUs%n",
-                System.getProperty("java.version"),
-                System.getProperty("java.vendor"),
-                System.getProperty("os.name"),
-                System.getProperty("os.version"),
-                System.getProperty("os.arch"),
-                Runtime.getRuntime().availableProcessors());
-        System.out.printf("Seed              : %d%n", seed);
         System.out.printf("Corpus size       : %d products%n", stats.productCount());
         System.out.printf("Unique terms      : %d%n", stats.uniqueTerms());
         System.out.printf("Total postings    : %d%n", stats.totalPostings());
@@ -135,7 +185,6 @@ public final class SearchBenchmark {
                 (approxDeltaBytes / 1024.0) / Math.max(1, stats.productCount()),
                 toMb(memBefore),
                 toMb(memAfter));
-        System.out.println("Memory method     : Settled JVM heap delta (System.gc() + sleep, totalMemory() - freeMemory()) after releasing input list");
         System.out.printf("Query mix         : %d distinct queries (%d warmup, %d timed iterations)%n", queries.size(), warmup, iterations);
         System.out.printf("Latency (avg)     : %.3f ms%n", avg);
         System.out.printf("Latency (p50)     : %.3f ms%n", p50);
@@ -146,7 +195,7 @@ public final class SearchBenchmark {
         System.out.printf("Total hits check  : %d%n", sink);
     }
 
-    private static List<Product> generateCorpus(int count, long seed) {
+    private static List<Product> generateDenseCorpus(int count, long seed) {
         Random rng = new Random(seed);
         List<Product> list = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
@@ -164,6 +213,87 @@ public final class SearchBenchmark {
                 desc.append(FEATURES[rng.nextInt(FEATURES.length)]);
             }
             desc.append(" with ").append(noun.toLowerCase()).append(" design.");
+
+            String category = CATEGORIES[rng.nextInt(CATEGORIES.length)];
+            String brand = BRANDS[rng.nextInt(BRANDS.length)];
+            double price = Math.round((299.0 + rng.nextDouble() * 99700.0) * 100.0) / 100.0;
+            double rating = Math.round((2.5 + rng.nextDouble() * 2.5) * 10.0) / 10.0;
+            list.add(new Product(id, name, desc.toString(), category, brand, price, rating));
+        }
+        return list;
+    }
+
+    private static String[] buildVocabulary(int vocabSize) {
+        String[] vocab = new String[vocabSize];
+        int idx = 0;
+        for (String w : ZIPF_HEAD_WORDS) {
+            if (idx < vocabSize) {
+                vocab[idx++] = w;
+            }
+        }
+        for (String w : FEATURES) {
+            if (idx < vocabSize && !Arrays.asList(ZIPF_HEAD_WORDS).contains(w)) {
+                vocab[idx++] = w;
+            }
+        }
+        for (String w : NOUNS) {
+            String lower = w.toLowerCase();
+            if (idx < vocabSize && !Arrays.asList(vocab).subList(0, idx).contains(lower)) {
+                vocab[idx++] = lower;
+            }
+        }
+        // Deterministic realistic-looking catalog tokens (spec codes, model tokens, attributes).
+        String[] prefixes = {"spec", "core", "lite", "max", "flex", "aero", "nova", "eco", "volt", "sync"};
+        for (; idx < vocabSize; idx++) {
+            vocab[idx] = prefixes[idx % prefixes.length] + "t" + idx;
+        }
+        return vocab;
+    }
+
+    private static double[] buildZipfCdf(int vocabSize, double exponent) {
+        double[] cdf = new double[vocabSize];
+        double total = 0.0;
+        for (int i = 0; i < vocabSize; i++) {
+            total += 1.0 / Math.pow(i + 1.0, exponent);
+            cdf[i] = total;
+        }
+        for (int i = 0; i < vocabSize; i++) {
+            cdf[i] /= total;
+        }
+        return cdf;
+    }
+
+    private static String sampleZipf(Random rng, String[] vocab, double[] cdf) {
+        double r = rng.nextDouble();
+        int idx = Arrays.binarySearch(cdf, r);
+        if (idx < 0) {
+            idx = -idx - 1;
+        }
+        if (idx >= vocab.length) {
+            idx = vocab.length - 1;
+        }
+        return vocab[idx];
+    }
+
+    private static List<Product> generateZipfianCorpus(int count, String[] vocab, double[] cdf, long seed) {
+        Random rng = new Random(seed);
+        List<Product> list = new ArrayList<>(count);
+        for (int i = 0; i < count; i++) {
+            String id = "ZSKU-" + i;
+            String adj = ADJECTIVES[rng.nextInt(ADJECTIVES.length)];
+            String noun = NOUNS[rng.nextInt(NOUNS.length)];
+            String rareToken = vocab[i % vocab.length];
+            String name = adj + " " + noun + " " + sampleZipf(rng, vocab, cdf) + " " + rareToken;
+
+            StringBuilder desc = new StringBuilder();
+            int wordCount = 14 + rng.nextInt(12);
+            for (int w = 0; w < wordCount; w++) {
+                if (w > 0) {
+                    desc.append(' ');
+                }
+                desc.append(sampleZipf(rng, vocab, cdf));
+            }
+            desc.append(" ").append(noun.toLowerCase()).append(" ").append(vocab[(i * 7 + 13) % vocab.length]);
 
             String category = CATEGORIES[rng.nextInt(CATEGORIES.length)];
             String brand = BRANDS[rng.nextInt(BRANDS.length)];
