@@ -1,5 +1,12 @@
 # Product Catalog Search and Ranking
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?style=flat&logo=render&logoColor=white)](https://product-catalog-search.onrender.com)
+[![GitHub](https://img.shields.io/badge/Source-GitHub-181717?style=flat&logo=github)](https://github.com/sumanth351/product-catalog-search)
+
+- **Live Demo (Web UI + REST API):** https://product-catalog-search.onrender.com *(Render free tier; first load after idle may take ~50s to wake)*
+- **Health Endpoint:** https://product-catalog-search.onrender.com/health
+- **Stats Endpoint:** https://product-catalog-search.onrender.com/api/v1/stats
+
 A complete, zero-dependency **Java 17+** product catalog search service (with **INR / ₹** pricing) featuring an in-memory inverted index, incremental CRUD updates, weighted-field **BM25F** ranking (with a swappable **TF-IDF** ranker), structured filtering/sorting/pagination, JSON & CSV import, thread-safe concurrent access, a REST API built on the JDK's `HttpServer`, and a built-in interactive web demo UI.
 
 > **Scope note:** This engine implements **lexical** full-text search only. It does **not** perform semantic/vector search, synonym expansion, stemming, spell correction, or user personalization. The `Ranker` and `TextAnalyzer` interfaces keep the ranking and analysis pipeline modular so those capabilities can be added later without modifying the HTTP layer or inverted index.
