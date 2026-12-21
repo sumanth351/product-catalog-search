@@ -353,25 +353,26 @@ Reproduce anytime with:
 
 ## Verified Example API Session
 
-Captured against the running INR server (`--port 8080 --data data/sample_catalog.json`):
+Captured against the live Render deployment (`https://product-catalog-search.onrender.com`, 48-product INR catalog, BM25F + WAL enabled):
 
 ```text
 GET /health -> HTTP 200
-{"status":"ok","productCount":25,"rankingAlgorithm":"BM25F","currency":"INR",...}
+{"status":"ok","productCount":48,"rankingAlgorithm":"BM25F","currency":"INR","uptimeMs":8115}
 
-GET /api/v1/search?q=wireless+headphones&explain=true&pageSize=10 -> HTTP 200
-9 hits in 0.359 ms, currency="INR", #1 P-1001 ("Apex Pro Wireless Noise-Canceling Headphones", price=19999.0, score=4.6303)
-  termScores:         {"wireless": 1.8025, "headphones": 2.8278}
-  fieldContributions: {"name": 3.3162, "description": 1.3141}
+GET /api/v1/stats -> HTTP 200
+productCount=48, uniqueTerms=753, totalPostings=1087, totalIndexedTokens=1184
+categories=["Accessories","Audio","Books","Electronics","Home","Kitchen","Office","Sports"]
+memory: usedHeapMb=3.16, maxHeapMb=371.25
+wal: {"enabled":true,"path":"/tmp/catalog.wal","entryCount":1,"sizeBytes":13746,"syncOnWrite":true}
+
+GET /api/v1/search?q=wireless+headphones&explain=true&pageSize=2 -> HTTP 200
+9 hits in 0.973 ms, currency="INR", #1 P-1001 ("Apex Pro Wireless Noise-Canceling Headphones", price=19999.0, score=6.681272)
+  termScores:         {"wireless": 2.827384, "headphones": 3.853889}
+  fieldContributions: {"name": 4.79719, "description": 1.884082}
+#2 P-1004 ("Travel Hard Case for Headphones", price=1299.0, score=5.959302)
 
 GET /api/v1/search?q=coffee&category=Kitchen&minPrice=5000&maxPrice=50000&sort=price&order=asc -> HTTP 200
-2 hits: P-1016 (₹5,499) -> P-1015 (₹11,999)
-
-POST /api/v1/import?mode=merge (text/csv, sample_catalog.csv) -> HTTP 200
-addedCount=5, updatedCount=0, totalProductsAfter=30 (e.g. P-2001 Café Pour-Over Coffee Set at ₹2,499)
-
-POST /api/v1/reload -> HTTP 200
-totalProductsAfter=25
+2 hits: P-1016 (₹5,499, score=2.990911) -> P-1015 (₹11,999, score=5.314538)
 ```
 
 ---
